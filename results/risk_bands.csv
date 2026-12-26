@@ -1,0 +1,4 @@
+band,transactions,frauds,share,fraud_rate,share_of_all_fraud
+Approve,107076,1363,0.9066,0.0127,0.3354
+Block,2117,1434,0.0179,0.6774,0.3529
+Verify,8915,1267,0.0755,0.1421,0.3118

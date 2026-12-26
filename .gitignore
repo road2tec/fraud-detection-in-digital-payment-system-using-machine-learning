@@ -1,0 +1,17 @@
+backend/.env
+node_modules/
+frontend/dist/
+__pycache__/
+.pytest_cache/
+ieee-fraud-detection/
+ieee-fraud-detection.zip
+data_processed/
+.venv/
+models/logistic_regression.*
+models/random_forest.*
+models/xgboost.*
+models/*_scores.npz
+models/xgboost_extended.json
+models/xgboost_extended_importance.json
+models/xgboost_extended_scores.npz
+models/risk_limits.json
