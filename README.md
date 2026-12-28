@@ -13,6 +13,7 @@ FraudLens is an end-to-end digital payment fraud detection web application power
   - **Verify** (`0.137 <= score < 0.634`) — triggers a real email OTP challenge via Gmail SMTP.
   - **Block** (`score >= 0.634`) — transaction is blocked.
 - **Interactive Demo & Live Stream:** Test custom/edited transactions, replay sampled transactions from `models/demo_pool.parquet`, and monitor activity in the admin dashboard.
+- **Feature Importance & Latency Monitoring:** Displays live per-transaction XGBoost + SHAP scoring latency (ms) and a Top 10 model feature importance (gain) chart on the Admin Dashboard.
 - **Authentication:** User and admin accounts with `bcrypt` password hashing and JWT session tokens.
 
 ---
