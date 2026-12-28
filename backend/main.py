@@ -95,7 +95,7 @@ def facts(r):
     return {"amount": round(float(r["TransactionAmt"]), 2), "hour": int(r["hour"]), **{k: r[k] for k in sc.EDITABLE}}
 
 def view(t):
-    return {"id": str(t["_id"]), "created": t["created"].isoformat(), **{k: t.get(k) for k in ("sample_id", "input", "score", "action", "status", "reasons", "changed", "label", "source", "review", "user_name")}}
+    return {"id": str(t["_id"]), "created": t["created"].isoformat(), **{k: t.get(k) for k in ("sample_id", "input", "score", "action", "status", "reasons", "changed", "label", "source", "review", "user_name", "latency_ms")}}
 
 def record(row, base, s, reasons, u, source):
     a = sc.action(s); changed = facts(row) != facts(base)
@@ -124,7 +124,11 @@ def check(b: Payment, u=Depends(user)):
     for k in sc.EDITABLE:
         if getattr(b, k) not in sc.CODE[k]: raise HTTPException(422, f"Unknown value for {k}.")
     base = sc.POOL.loc[b.sample_id].to_dict(); row = sc.with_changes(base, b.model_dump())
-    s, reasons = sc.score_one(row); t = record(row, base, s, reasons, u, "form")
+    t0 = time.perf_counter()
+    s, reasons = sc.score_one(row)
+    latency_ms = round((time.perf_counter() - t0) * 1000, 1)
+    t = record(row, base, s, reasons, u, "form")
+    t["latency_ms"] = latency_ms
     if t["action"] == "verify": t.update(new_code(), otp_tries=0, otp_sends=1)
     db.transactions.insert_one(t)
     return {**view(t), **(deliver(t, u) if t["action"] == "verify" else {})}
@@ -173,15 +177,18 @@ def clear(u=Depends(admin)): return {"removed": db.transactions.delete_many({"so
 
 @app.get("/api/admin/stats")
 def stats(u=Depends(admin)):
-    T = list(db.transactions.find({}, {"score": 1, "action": 1, "label": 1, "review": 1, "input.amount": 1}))
+    T = list(db.transactions.find({}, {"score": 1, "action": 1, "label": 1, "review": 1, "input.amount": 1, "latency_ms": 1}))
     acts = {a: [t for t in T if t["action"] == a] for a in ("approve", "verify", "block")}
     L = [t for t in T if t["label"]]; fr = [t for t in L if t["label"] == "fraud"]
+    lats = [t["latency_ms"] for t in T if t.get("latency_ms") is not None]
     hist = [0] * 20
     for t in T: hist[min(19, int(t["score"] * 20))] += 1
     return {"total": len(T), "users": db.users.count_documents({"role": "user"}), "open_alerts": sum(t["review"] is None for t in acts["block"]),
             "blocked_amount": round(sum(t["input"]["amount"] for t in acts["block"]), 2),
             "actions": {k: {"count": len(v), "fraud": sum(t["label"] == "fraud" for t in v), "genuine": sum(t["label"] == "genuine" for t in v)} for k, v in acts.items()},
-            "labelled": len(L), "frauds": len(fr), "frauds_stopped": sum(t["action"] != "approve" for t in fr), "histogram": hist, "limits": sc.INFO["limits"]}
+            "labelled": len(L), "frauds": len(fr), "frauds_stopped": sum(t["action"] != "approve" for t in fr), "histogram": hist, "limits": sc.INFO["limits"],
+            "avg_latency_ms": round(sum(lats) / len(lats), 1) if lats else None, "latest_latency_ms": lats[-1] if lats else None,
+            "latency_samples": len(lats), "feature_importance": sc.top_features(10)}
 
 @app.get("/api/admin/alerts")
 def alerts(state: str = "open", u=Depends(admin)):

@@ -50,7 +50,7 @@ def test_register_rules(app):
     assert c.post("/api/register", json={**b, "email": "x@example.test", "password": "short"}).status_code == 422
 def saved_otp(r): return main.db.transactions.find_one({"_id": main.ObjectId(r["id"])})["otp"]
 def test_three_actions_and_otp(user):
-    r = user.post("/api/check", json=form(pick(0, .05))).json(); assert r["status"] == "approved" and r["label"]
+    r = user.post("/api/check", json=form(pick(0, .05))).json(); assert r["status"] == "approved" and r["label"] and isinstance(r.get("latency_ms"), (int, float))
     r = user.post("/api/check", json=form(pick(.7, 1))).json(); assert r["status"] == "blocked"
     v = pick(.2, .6); r = user.post("/api/check", json=form(v)).json(); assert r["status"] == "waiting for OTP" and r["otp_problem"] == "setup"
     real = saved_otp(r); assert "demo_otp" not in r and "otp" not in r
@@ -90,7 +90,7 @@ def test_bad_input(user):
     assert user.post("/api/check", json={**f, "sample_id": 1}).status_code == 404
 def test_admin_flow(adm):
     assert adm.post("/api/admin/batch").json()["scored"] == 200
-    s = adm.get("/api/admin/stats").json(); assert s["total"] == 204 == sum(s["histogram"])
+    s = adm.get("/api/admin/stats").json(); assert s["total"] == 204 == sum(s["histogram"]) and len(s["feature_importance"]) == 10 and s["avg_latency_ms"] is not None
     a = adm.get("/api/admin/alerts").json(); assert a and len(a) == s["open_alerts"]
     assert adm.get(f"/api/admin/alerts/{a[0]['id']}/reasons").json()
     assert adm.post(f"/api/admin/alerts/{a[0]['id']}", json={"verdict": "fraud"}).json()["review"]["verdict"] == "fraud"

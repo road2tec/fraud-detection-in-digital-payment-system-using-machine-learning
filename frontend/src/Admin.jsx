@@ -28,6 +28,17 @@ export function Dashboard() {
         <section><h2>Risk scores</h2><p>How many payments got each risk, from 0 (safe) to 100 (very risky). Short bars are drawn taller than their true size so you can see them.</p>
           <div className="hist">{s.histogram.map((n, i) => { const m = (i + .5) / 20; return <div key={i} tabIndex={0} data-tip={`Risk ${i * 5} to ${i * 5 + 5}: ${n} payments`}><i className={m >= s.limits.block ? 'block' : m >= s.limits.verify ? 'verify' : 'approve'} style={{ height: Math.sqrt(n / top) * 100 + '%' }} /></div> })}</div>
           <div className="axis"><span>0</span><span>50</span><span>100</span></div></section>
+      </div>
+      <div className="panels" style={{ marginTop: 14 }}>
+        <section><h2>Top 10 model features</h2><p>Ranked by XGBoost gain importance across 66 inputs.</p>
+          {s.feature_importance?.map(f => { const topGain = s.feature_importance[0]?.gain || 1; return <div className="route" key={f.name}><span title={f.group}><b>{f.name}</b></span><div className="bar"><i className="verify" style={{ width: (f.gain / topGain) * 100 + '%' }} /></div><b>{f.gain}</b><small>{f.group}</small></div> })}
+        </section>
+        <section><h2>Real-time inference latency</h2><p>End-to-end XGBoost + SHAP scoring time for live payment checks.</p>
+          <div className="kpis" style={{ gridTemplateColumns: '1fr 1fr', marginTop: 16 }}>
+            <div className="lead"><b>{s.avg_latency_ms != null ? `${s.avg_latency_ms} ms` : '—'}</b><span>average scoring latency</span></div>
+            <div><b>{s.latest_latency_ms != null ? `${s.latest_latency_ms} ms` : '—'}</b><span>latest check ({num(s.latency_samples)} live checks)</span></div>
+          </div>
+        </section>
       </div></>}
   </>
 }

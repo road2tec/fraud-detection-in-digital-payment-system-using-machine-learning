@@ -90,7 +90,7 @@ export default function Check() {
         <h2 className="step">3. The result</h2>
         {!res ? <div className="idle"><p>Press “Is this payment safe?” and the answer appears here. Risk goes from 0 (safe) to 100 (very risky).</p><Meter limits={model.limits} /></div> : <>
           <div className="verdict"><Icon size={46} aria-hidden="true" /><div><strong>{title}</strong><p>{text}</p></div></div>
-          <p className="big">{risk(res.score, res.action)}<small>out of 100 risk</small></p><Meter score={res.score} action={res.action} limits={model.limits} />
+          <p className="big">{risk(res.score, res.action)}<small>out of 100 risk{res.latency_ms != null && ` · scored in ${res.latency_ms} ms`}</small></p><Meter score={res.score} action={res.action} limits={model.limits} />
           {res.status === 'waiting for OTP' && <form className="otp" onSubmit={verify}><p>{res.otp_sent ? <>We sent a 6-digit OTP to <b>{res.otp_email}</b>. Type it here within 5 minutes. If you cannot see it, look in Spam.</> : NOT_SENT[res.otp_problem]}</p>
             {res.otp_sent && <div className="row"><input id="otp" aria-label="6-digit OTP" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} required placeholder="6-digit OTP" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} /><button className="btn light">Confirm</button></div>}
             {(res.otp_sent || ['login', 'network'].includes(res.otp_problem)) && <button type="button" className="again" disabled={sending} onClick={again}>{sending ? 'Sending…' : 'Send a new OTP'}</button>}

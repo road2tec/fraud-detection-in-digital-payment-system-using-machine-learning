@@ -51,3 +51,10 @@ def score_one(row):
     for name, v in zip(GROUP_OF, c): g[name] = g.get(name, 0.0) + float(v)
     reasons = [{"name": k, "effect": round(v, 3)} for k, v in sorted(g.items(), key=lambda x: -abs(x[1]))][:6]
     return s, reasons
+
+def top_features(n=10):
+    """Return the top-n model features ranked by XGBoost gain importance."""
+    gains = BOOSTER.get_score(importance_type="gain")
+    group_by_col = dict(zip(COLS, GROUP_OF))
+    ranked = sorted(gains.items(), key=lambda x: -x[1])[:n]
+    return [{"name": k, "group": group_by_col.get(k, "Other"), "gain": round(v, 1)} for k, v in ranked]
